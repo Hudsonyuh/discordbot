@@ -663,10 +663,17 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
-  // Temporary read-only diagnostics for the owner's existing 12h announcement.
-  for (const entry of store.getAnnouncements('1258581305453711503')) {
-    if (Number(entry.intervalHours) === 12)
-      console.log('[announcement-copy-audit]', JSON.stringify({ id: entry.id, intervalHours: entry.intervalHours, message: entry.message }));
+  // Migrate only the exact owner's saved 12-hour promo (not other schedules).
+  const promo = store.getAnnouncements('1258581305453711503').find(entry => entry.id === '6E8A3B' && entry.intervalHours === 12);
+  if (promo && promo.message === "NEW HERE? CHECK THIS OUT!\n\nJust joined from our YouTube videos? Here's what you're looking for.\n\n🎮 Fortnite Private\nWant access to our Fortnite Private menu?\n\n➜ Get Fortnite Private: https://thehudsonshop.com/order/fortnite-private\n\n🎓 Hudson Academy\nWant to learn how to build your own game menus using AI?\n\nHudson Academy teaches you how to develop your own projects using AI, with access to exclusive prompts, tutorials, and resources.\n\n➜ Explore Hudson Academy: https://thehudsonshop.com/academy") {
+    await store.updateAnnouncement('1258581305453711503', promo.id, {
+      message: "**NEW HERE? CHECK THIS OUT!**\n\nJust joined from our YouTube videos? Here's what you're looking for.\n\n**Just joined? Use code FIRST50 at checkout!**\n\n**🎮 Fortnite Private**\nWant access to our **Fortnite Private** menu?\n\n➜ **Get Fortnite Private:** https://thehudsonshop.com/order/fortnite-private\n\n**🎓 Hudson Academy**\nWant to learn how to build your own game menus using AI?\n\n**Hudson Academy** teaches you how to develop your own projects using AI, with access to exclusive prompts, tutorials, and resources.\n\n➜ **Explore Hudson Academy:** https://thehudsonshop.com/academy"
+    });
+    console.log('[announcement] Updated 6E8A3B formatting and FIRST50; cadence unchanged.');
+  } else if (promo && promo.message.includes('FIRST50')) {
+    console.log('[announcement] 6E8A3B already contains FIRST50; no migration needed.');
+  } else {
+    console.warn('[announcement] Promo 6E8A3B was modified since inspection; no automatic overwrite.');
   }
 });
 

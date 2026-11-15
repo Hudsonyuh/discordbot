@@ -7,6 +7,8 @@ const JOIN_DM_MESSAGE = [
   '',
   'Hey {user}! Just joined from our YouTube videos? Here\'s what you\'re looking for.',
   '',
+  '**Just joined? Use code FIRST50 at checkout!**',
+  '',
   '**🎮 Fortnite Private**',
   'Want access to our **Fortnite Private** menu?',
   '➜ **Get Fortnite Private:** https://thehudsonshop.com/order/fortnite-private',
