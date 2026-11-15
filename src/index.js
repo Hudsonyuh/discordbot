@@ -663,6 +663,11 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
+  // Temporary read-only diagnostics for the owner's existing 12h announcement.
+  for (const entry of store.getAnnouncements('1258581305453711503')) {
+    if (Number(entry.intervalHours) === 12)
+      console.log('[announcement-copy-audit]', JSON.stringify({ id: entry.id, intervalHours: entry.intervalHours, message: entry.message }));
+  }
 });
 
 client.on('guildCreate', (guild) => {
