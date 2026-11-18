@@ -7,8 +7,6 @@ const JOIN_DM_MESSAGE = [
   '',
   'Hey {user}! Just joined from our YouTube videos? Here\'s what you\'re looking for.',
   '',
-  '**Just joined? Use code FIRST50 at checkout!**',
-  '',
   '**🎮 Fortnite Private**',
   'Want access to our **Fortnite Private** menu?',
   '➜ **Get Fortnite Private:** https://thehudsonshop.com/order/fortnite-private',
@@ -20,7 +18,11 @@ const JOIN_DM_MESSAGE = [
   '',
   '**🛒 More Products**',
   'Looking for something else? Check out our full selection of digital products.',
-  '➜ **Browse All Products:** https://thehudsonshop.com/store'
+  '➜ **Browse All Products:** https://thehudsonshop.com/store',
+  '',
+  '**🎁 YOUR NEW-MEMBER SPECIAL OFFER**',
+  'Hey {user}, as a new member, you have access to a **special 50% off welcome offer**.',
+  '**Use code FIRST50 for 50% OFF at checkout!**'
 ].join('\n');
 
 function render(template, member) {

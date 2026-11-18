@@ -663,6 +663,16 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
+  // Change only the existing 12-hour promo schedule. Keep its message and channel exactly as saved.
+  const dailyPromo = store.getAnnouncements('1258581305453711503')
+    .find(entry => entry.id === '6E8A3B');
+  if (dailyPromo && Number(dailyPromo.intervalHours) === 12) {
+    await store.updateAnnouncement('1258581305453711503', dailyPromo.id, {
+      intervalHours: 24,
+      nextRunAt: Date.now() + 24 * 60 * 60 * 1000
+    });
+    console.log('[announcement] 6E8A3B switched from 12h to 24h without changing its message.');
+  }
   // Migrate only the exact owner's saved 12-hour promo (not other schedules).
   const promo = store.getAnnouncements('1258581305453711503').find(entry => entry.id === '6E8A3B' && entry.intervalHours === 12);
   if (promo && promo.message === "NEW HERE? CHECK THIS OUT!\n\nJust joined from our YouTube videos? Here's what you're looking for.\n\n🎮 Fortnite Private\nWant access to our Fortnite Private menu?\n\n➜ Get Fortnite Private: https://thehudsonshop.com/order/fortnite-private\n\n🎓 Hudson Academy\nWant to learn how to build your own game menus using AI?\n\nHudson Academy teaches you how to develop your own projects using AI, with access to exclusive prompts, tutorials, and resources.\n\n➜ Explore Hudson Academy: https://thehudsonshop.com/academy") {
