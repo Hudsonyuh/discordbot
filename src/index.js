@@ -33,6 +33,7 @@ const {
 const { handleAnnouncementCommand, startAnnouncementScheduler, nextCentralAnnouncementAt } = require('./announcements');
 const { sendLog } = require('./logger');
 const { handleMarket } = require('./market');
+const { probeWebsite } = require('./market-price-probe');
 const { buildCommands } = require('./commands');
 const { sendWelcome, sendJoinDm, handleJoinSystemMessage, previewJoinDms, confirmJoinDms } = require('./welcome');
 
@@ -665,6 +666,7 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
+  await probeWebsite().catch(err => console.error('[website-price-probe]',err.message));
   // Update only the existing daily promo; keep its ID, destination, and all other text.
   const campaign = store.getAnnouncements('1258581305453711503').find(a => a.id === '6E8A3B');
   if (campaign) {
