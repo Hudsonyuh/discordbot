@@ -97,6 +97,14 @@ function buildCommands() {
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
 
     new SlashCommandBuilder()
+      .setName('market')
+      .setDescription('Inspect and preview existing Market embeds without changing messages.')
+      .addSubcommand(s=>s.setName('status').setDescription('Audit twelve Market channels safely.'))
+      .addSubcommand(s=>s.setName('preview').setDescription('Preview a draft replacement from an existing product embed.')
+        .addChannelOption(o=>o.setName('channel').setDescription('Market product channel').addChannelTypes(ChannelType.GuildText).setRequired(true)))
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+    new SlashCommandBuilder()
       .setName('academy')
       .setDescription('Configure Hudson Academy access and post the getting-started guide.')
       .addSubcommand(s => s.setName('setup').setDescription('Create/map Academy role and lock the Academy channel.')

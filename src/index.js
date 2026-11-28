@@ -32,6 +32,7 @@ const {
 } = require('./tickets');
 const { handleAnnouncementCommand, startAnnouncementScheduler, nextCentralAnnouncementAt } = require('./announcements');
 const { sendLog } = require('./logger');
+const { handleMarket } = require('./market');
 const { buildCommands } = require('./commands');
 const { sendWelcome, sendJoinDm, handleJoinSystemMessage, previewJoinDms, confirmJoinDms } = require('./welcome');
 
@@ -551,6 +552,7 @@ async function handleCommand(interaction) {
   if (interaction.commandName === 'product-role') return handleProductRoleCommand(interaction);
   if (interaction.commandName === 'product') return handleProductCommand(interaction);
   if (interaction.commandName === 'academy') return handleAcademyCommand(interaction);
+  if (interaction.commandName === 'market') return handleMarket(interaction,client);
   if (interaction.commandName === 'feature') return handleFeatureCommand(interaction);
   if (interaction.commandName === 'welcome') return handleWelcomeCommand(interaction);
   if (interaction.commandName === 'faq') return handleFaqCommand(interaction, store);
@@ -663,33 +665,6 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
-  // Read-only Market embed audit. Never edit, delete or post any messages here.
-  try {
-    const guild = client.guilds.cache.get('1258581305453711503');
-    if (guild) {
-      const { normalize } = require('node:util');
-      const all = await guild.channels.fetch();
-      const market = all.get('1258584994658386032');
-      console.log('[market-audit]', JSON.stringify({ marketCategory: market?.id || 'not-found', categories: [...all.values()].filter(c=>c?.type===4).map(c=>({id:c.id,name:c.name})) }));
-      if (market) for (const channel of [...all.values()].filter(c=>c?.parentId===market.id && c.isTextBased()).sort((a,b)=>a.rawPosition-b.rawPosition)) {
-        try {
-          const messages = await channel.messages.fetch({limit:35});
-          const embeds = [...messages.values()].filter(m=>m.embeds?.length && !m.system).sort((a,b)=>a.createdTimestamp-b.createdTimestamp).map(m=>({
-            id:m.id, botOwned:m.author.id===client.user.id, authorBot:m.author.bot,
-            createdAt:new Date(m.createdTimestamp).toISOString(), content:m.content?.slice(0,300),
-            embeds:m.embeds.map(e=>({title:e.title,description:e.description?.slice(0,2200),fields:e.fields?.slice(0,18),
-              image:e.image?.url,thumbnail:e.thumbnail?.url,footer:e.footer?.text,
-              color:e.color})),
-            attachments:[...m.attachments.values()].map(a=>({name:a.name,url:a.url,contentType:a.contentType})),
-            components:m.components?.length||0
-          }));
-          console.log('[market-embed-audit]',JSON.stringify({channelId:channel.id,name:channel.name,parentId:channel.parentId,embeds:embeds.slice(-5)}));
-        }catch(e){console.log('[market-embed-audit]',JSON.stringify({channelId:channel.id,name:channel.name,error:e.message}));}
-      }
-    }
-  }catch(error){console.log('[market-audit-error]',error.message);}
-
-
   // Update only the existing daily promo; keep its ID, destination, and all other text.
   const campaign = store.getAnnouncements('1258581305453711503').find(a => a.id === '6E8A3B');
   if (campaign) {
