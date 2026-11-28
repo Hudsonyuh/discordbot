@@ -114,6 +114,34 @@ function signature(embed){
  const text=JSON.stringify(embed.toJSON());
  return crypto.createHash('sha256').update(text).digest('hex');
 }
+function isLikelyProductEmbed(message,def){
+  if(!message.embeds?.length)return false;
+  const value=((message.embeds[0]?.title||'')+' '+(message.embeds[0]?.description||'').slice(0,230)).toLowerCase();
+  const needles={
+    coding:['academy','hudson academy'],discord:['discord members'],minecraft:['minecraft private'],roblox:['roblox private'],
+    amongus:['among us private'],mecha:['meccha private','mecha private'],fivem:['fivem private'],
+    fortnite:['fortnite private'],cs2:['counter-strike 2','cs2 private'],r6:['rainbow 6','rainbow six'],
+    valorant:['valorant private'],allaccess:['all access','all-access']
+  };
+  return (needles[def.key]||[]).some(needle=>value.includes(needle));
+}
+async function findExistingChannelPost(channel,def,botId,firstPage){
+  const existing=[...firstPage.values()];
+  let page=firstPage;
+  // Avoid duplicate posts: scan backward through channel history for older product embeds.
+  for(let i=0;i<9&&page.size===100;i++){
+    const oldest=page.last();
+    if(!oldest)break;
+    page=await channel.messages.fetch({limit:100,before:oldest.id});
+    existing.push(...page.values());
+  }
+  const mine=existing.find(m=>m.author.id===botId&&
+    m.embeds?.some(e=>e.footer?.text===MARKER&&e.title===def.name));
+  const old=existing.find(m=>m.author.id!==botId&&isLikelyProductEmbed(m,def));
+  if(page.size===100&&!mine&&!old)throw Error('Could not rule out older embeds after 1,000 messages; no duplicate posted');
+  return {mine,old};
+}
+
 async function syncMarketOnce(client,store){
  const guild=client.guilds.cache.get(GUILD);
  if(!guild){console.warn('[market-sync] Hudson guild unavailable');return;}
@@ -143,7 +171,9 @@ async function syncMarketOnce(client,store){
      if(def.old)old=await channel.messages.fetch(def.old).catch(()=>null);
      if(old&&old.author.id===client.user.id)old=null;
      if(!old&&!mine&&!def.old){
-       old=[...messages.values()].find(m=>m.embeds?.length&&m.author.id!==client.user.id)||null;
+       const found=await findExistingChannelPost(channel,def,client.user.id,messages);
+       mine=found.mine||null;
+       old=found.old||null;
      }
      const original=old?.embeds?.[0]||mine?.embeds?.[0]||null;
      const embed=buildEmbed(def,prices,original);
