@@ -8,7 +8,7 @@ function visibleText(html) {
     .replace(/\s+/g,' ').trim();
 }
 async function probeWebsite() {
-  for (const [name,path] of [['Fortnite','/order/fortnite-private'],['Minecraft','/order/minecraft-private'],['Discord','/order/discord-members'],['Academy','/academy'],['All Access','/order/hudson-all-access']]) {
+  for (const [name,path] of [['Fortnite','/order/fortnite-private'],['FiveM','/order/fivem-private'],['Minecraft','/order/minecraft-private'],['Roblox','/order/roblox-private'],['Among Us','/order/among-us-private'],['Mecha','/order/mecha-private'],['Discord','/order/discord-members'],['Academy','/academy'],['All Access','/order/hudson-all-access'],['CS2','/order/cs2-private'],['R6','/order/r6-private'],['Valorant','/order/valorant-private']]) {
     try {
       const response=await fetch('https://thehudsonshop.com'+path,{signal:AbortSignal.timeout(12000),headers:{'cache-control':'no-cache'}});
       const html=await response.text();
