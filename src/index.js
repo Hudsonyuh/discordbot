@@ -669,7 +669,7 @@ client.once(Events.ClientReady, async () => {
     if (guild) {
       const { normalize } = require('node:util');
       const all = await guild.channels.fetch();
-      const market = [...all.values()].find(c => c?.type === 4 && /market/i.test(c.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/gi, '')));
+      const market = all.get('1258584994658386032');
       console.log('[market-audit]', JSON.stringify({ marketCategory: market?.id || 'not-found', categories: [...all.values()].filter(c=>c?.type===4).map(c=>({id:c.id,name:c.name})) }));
       if (market) for (const channel of [...all.values()].filter(c=>c?.parentId===market.id && c.isTextBased()).sort((a,b)=>a.rawPosition-b.rawPosition)) {
         try {
