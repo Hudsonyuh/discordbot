@@ -222,4 +222,4 @@ function startMarketSync(client,store){
  const initial=setTimeout(run,2500);initial.unref();
  return ()=>{clearInterval(timer);clearTimeout(initial);};
 }
-module.exports={DEFINITIONS,parseLivePrices,buildEmbed,syncMarketOnce,startMarketSync};
+module.exports={DEFINITIONS,parseLivePrices,buildEmbed,getPrices,syncMarketOnce,startMarketSync};

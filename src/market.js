@@ -28,8 +28,8 @@ function parseFeatures(desc){
  }
  return out;
 }
-function buildPreview(product,source){
- const [id,name,prices]=product;
+function buildPreview(product,source,sitePrices){
+ const [id,name]=product;
  const old=String(source.description||'');
  const opening=old.split(/\*\*Purchase here:?\*\*/i)[0].trim();
  const features=parseFeatures(old);
@@ -47,8 +47,8 @@ function buildPreview(product,source){
    '**Payment Methods**',PAYMENT_EMOJI,'',
    '**Features**',...blocks.flatMap(b=>['**'+b.category+'**',...b.lines,'']),
    ...(blocks.length?[]:['Feature details not verified.','']),
-   '**REQUESTED PRICING — NOT CHECKOUT-VERIFIED**',
-   ...(prices||['Exact prices and options require website product database verification.']),
+   '**Live Website Pricing**',
+   ...(sitePrices.status==='coming_soon'?['Coming Soon — no active checkout pricing.']:sitePrices.lines),
    '','**Purchase Ticket:** <#'+PURCHASE+'>'
  ];
  const embed=new EmbedBuilder().setTitle(name).setColor(0x7628BE)
@@ -79,7 +79,7 @@ async function handleMarket(interaction,client){
      const info=await inspect(interaction.guild,product[0],client.user.id);
      lines.push(product[1]+': '+info.status+(info.message?' ('+info.message.id+')':''));
    }
-   return interaction.editReply('**Read-only Market audit**\n'+lines.join('\n')+'\n\nNo edits, replacements, or deletions were made. Prices are not yet verified against checkout.');
+   return interaction.editReply('**Market embed audit**\n'+lines.join('\n')+'\n\nWebsite prices are synchronized hourly. This status command makes no changes.');
  }
  if(sub==='preview'){
    const channel=interaction.options.getChannel('channel',true);
@@ -87,8 +87,22 @@ async function handleMarket(interaction,client){
    if(!product)return interaction.editReply('That channel is not one of the 12 Market product channels. Free channels are excluded.');
    const info=await inspect(interaction.guild,product[0],client.user.id);
    if(!info.message)return interaction.editReply('Cannot prepare preview without a source embed: '+info.status);
-   return interaction.editReply({content:'**DRAFT ONLY** — existing author: '+info.status+'. No message was changed. Pricing requires checkout verification.',
-     embeds:[buildPreview(product,info.message.embeds[0])],allowedMentions:{parse:[]}});
+   const { DEFINITIONS, getPrices } = require('./market-sync');
+   const definition=DEFINITIONS.find(d=>d.channel===channel.id);
+   if(!definition)return interaction.editReply('Website product mapping not found.');
+   let livePrices;
+   try{
+     let storeText='';
+     if(definition.type==='soon'){
+       const { visibleText } = require('./market-price-probe');
+       const response=await fetch('https://thehudsonshop.com/store',{signal:AbortSignal.timeout(12000)});
+       if(!response.ok)throw Error('Store HTTP '+response.status);
+       storeText=visibleText(await response.text());
+     }
+     livePrices=await getPrices(definition,storeText);
+   }catch(error){return interaction.editReply('Website pricing could not be verified: '+error.message);}
+   return interaction.editReply({content:'**Preview only** — current published author: '+info.status+'. Prices checked against the live website. No message was changed.',
+     embeds:[buildPreview(product,info.message.embeds[0],livePrices)],allowedMentions:{parse:[]}});
  }
 }
 module.exports={PRODUCTS,parseFeatures,buildPreview,handleMarket};
