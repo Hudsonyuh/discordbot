@@ -671,11 +671,11 @@ client.once(Events.ClientReady, async () => {
       '**⛏️ Minecraft Private**',
       'Want access to our **Minecraft Private** menu?',
       '➜ **Get Minecraft Private:** https://thehudsonshop.com/order/minecraft-private'
-    ].join('\\n');
+    ].join('\n');
     const anchor = '➜ **Get Fortnite Private:** https://thehudsonshop.com/order/fortnite-private';
     let message = campaign.message;
     if (!message.includes('Minecraft Private')) {
-      if (message.includes(anchor)) message = message.replace(anchor, anchor + '\\n\\n' + minecraftCopy);
+      if (message.includes(anchor)) message = message.replace(anchor, anchor + '\n\n' + minecraftCopy);
       else console.error('[announcement] Minecraft insert skipped: Fortnite anchor missing from existing promo.');
     }
     const patch = {};
