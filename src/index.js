@@ -30,7 +30,7 @@ const {
   handleTicketModal,
   processClaim
 } = require('./tickets');
-const { handleAnnouncementCommand, startAnnouncementScheduler } = require('./announcements');
+const { handleAnnouncementCommand, startAnnouncementScheduler, nextCentralAnnouncementAt } = require('./announcements');
 const { sendLog } = require('./logger');
 const { buildCommands } = require('./commands');
 const { sendWelcome, sendJoinDm, handleJoinSystemMessage, previewJoinDms, confirmJoinDms } = require('./welcome');
@@ -663,6 +663,34 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
+
+  // Update only the existing daily promo; keep its ID, destination, and all other text.
+  const campaign = store.getAnnouncements('1258581305453711503').find(a => a.id === '6E8A3B');
+  if (campaign) {
+    const minecraftCopy = [
+      '**⛏️ Minecraft Private**',
+      'Want access to our **Minecraft Private** menu?',
+      '➜ **Get Minecraft Private:** https://thehudsonshop.com/order/minecraft-private'
+    ].join('\\n');
+    const anchor = '➜ **Get Fortnite Private:** https://thehudsonshop.com/order/fortnite-private';
+    let message = campaign.message;
+    if (!message.includes('Minecraft Private')) {
+      if (message.includes(anchor)) message = message.replace(anchor, anchor + '\\n\\n' + minecraftCopy);
+      else console.error('[announcement] Minecraft insert skipped: Fortnite anchor missing from existing promo.');
+    }
+    const patch = {};
+    if (message !== campaign.message) patch.message = message;
+    if (campaign.dailyCentralHour !== 14 || campaign.intervalHours !== 24) {
+      patch.intervalHours = 24;
+      patch.dailyCentralHour = 14;
+      patch.nextRunAt = nextCentralAnnouncementAt(Date.now());
+    }
+    if (Object.keys(patch).length) await store.updateAnnouncement('1258581305453711503', campaign.id, patch);
+    console.log(`[announcement] 6E8A3B daily at 2 p.m. Central; Minecraft present: ${(patch.message || campaign.message).includes('Minecraft Private')}; next ${new Date(patch.nextRunAt || campaign.nextRunAt).toISOString()}`);
+  } else {
+    console.warn('[announcement] Existing campaign 6E8A3B not found; no schedule created.');
+  }
+
   // Change only the existing 12-hour promo schedule. Keep its message and channel exactly as saved.
   const dailyPromo = store.getAnnouncements('1258581305453711503')
     .find(entry => entry.id === '6E8A3B');

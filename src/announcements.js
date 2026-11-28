@@ -3,6 +3,29 @@ const { sendLog } = require('./logger');
 const locks = new Set();
 const HOUR = 3_600_000;
 
+const CENTRAL_ZONE = 'America/Chicago';
+const centralClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: CENTRAL_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+function nextCentralAnnouncementAt(afterMs) {
+  // 2 p.m. America/Chicago is 19:00 UTC in daylight time and 20:00 UTC in standard time.
+  // Check both candidates in the zone, so DST switches cannot shift the wall-clock send time.
+  const day = new Date(afterMs);
+  const midnightUtc = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+  for (let offset = 0; offset < 4; offset++) {
+    for (const hour of [19, 20]) {
+      const candidate = midnightUtc + offset * 86_400_000 + hour * 3_600_000;
+      if (candidate <= afterMs) continue;
+      const parts = centralClock.formatToParts(new Date(candidate));
+      const localHour = Number(parts.find(part => part.type === 'hour')?.value);
+      const localMinute = Number(parts.find(part => part.type === 'minute')?.value);
+      if (localHour === 14 && localMinute === 0) return candidate;
+    }
+  }
+  throw new Error('Could not resolve next 2 p.m. Central announcement time');
+}
+
+
 function announcementPayload(message, pingEveryone) {
   return { content: `${pingEveryone ? '@everyone\n' : ''}${message}`, allowedMentions: pingEveryone ? { parse: ['everyone'] } : { parse: [] } };
 }
@@ -117,7 +140,9 @@ function createAnnouncementScheduler(client, store, now = Date.now) {
               return;
             }
             const time = now();
-            const nextRunAt = entry.nextRunAt + (Math.floor((time - entry.nextRunAt) / interval) + 1) * interval;
+            const nextRunAt = entry.dailyCentralHour === 14
+              ? nextCentralAnnouncementAt(time)
+              : entry.nextRunAt + (Math.floor((time - entry.nextRunAt) / interval) + 1) * interval;
             // Persist the reservation before sending: a restart cannot replay a due send.
             await store.updateAnnouncement(guildId, entry.id, { nextRunAt, lastAttemptAt: time });
             let sendError;
@@ -151,4 +176,4 @@ function startAnnouncementScheduler(client, store) {
   const initial = setTimeout(run, 5_000); initial.unref();
   return () => { clearInterval(timer); clearTimeout(initial); };
 }
-module.exports = { handleAnnouncementCommand, startAnnouncementScheduler, createAnnouncementScheduler, announcementPayload };
+module.exports = { handleAnnouncementCommand, startAnnouncementScheduler, createAnnouncementScheduler, announcementPayload, nextCentralAnnouncementAt };
