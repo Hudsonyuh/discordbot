@@ -665,13 +665,6 @@ client.once(Events.ClientReady, async () => {
     }
   }
   await bootstrapHudsonAcademy().catch(err => console.error('[academy] Automatic setup failed:', err.message));
-  // Read-only live checkout diagnostics: page HTML is not logged or retained.
-  for (const [name,path] of [['Fortnite','/order/fortnite-private'],['Minecraft','/order/minecraft-private'],['Discord','/order/discord-members'],['Academy','/academy']]) {
-    try {
-      const response = await fetch('https://thehudsonshop.com'+path,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'HudsonDiscordSync/1.0'}});
-      const html = await response.text();
-      const body = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,' ').replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\\s+/g,' ').trim();
-      console.log('[live-price-audit]',JSON.stringify({product:name,status:response.status,htmlLength:html.length,bodySnippet:body.slice(0,1800),hasPricing:body.includes('
   // Update only the existing daily promo; keep its ID, destination, and all other text.
   const campaign = store.getAnnouncements('1258581305453711503').find(a => a.id === '6E8A3B');
   if (campaign) {
