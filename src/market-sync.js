@@ -164,6 +164,7 @@ async function syncMarketOnce(client,store){
      const permissions=channel.permissionsFor(me);
      if(!permissions?.has(required))throw Error('Missing view/read/send/embed permissions');
      const prices=await getPrices(def,storeText); // website is the sole price authority
+     if(def.key==='coding')console.log('[academy-price-check]',JSON.stringify({website:prices.lines,channel:channel.id}));
      const messages=await channel.messages.fetch({limit:100});
      let mine=[...messages.values()].find(m=>m.author.id===client.user.id&&m.embeds?.some(e=>e.footer?.text===MARKER&&e.title===def.name));
      if(!mine&&history[def.key]?.messageId)mine=await channel.messages.fetch(history[def.key].messageId).catch(()=>null);
@@ -177,6 +178,7 @@ async function syncMarketOnce(client,store){
      }
      const original=old?.embeds?.[0]||mine?.embeds?.[0]||null;
      const embed=buildEmbed(def,prices,original);
+     if(def.key==='coding')console.log('[academy-embed-check]',JSON.stringify({existing:mine?.embeds?.[0]?.description?.slice(-400),proposed:embed.data.description.slice(-400)}));
      const newSignature=signature(embed);
      if(mine){
        if(history[def.key]?.signature!==newSignature || mine.embeds?.[0]?.description!==embed.data.description){
